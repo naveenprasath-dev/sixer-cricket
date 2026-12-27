@@ -1,0 +1,8 @@
+<!DOCTYPE html><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="i" width="1024" height="1024"></canvas><script>
+const g=document.getElementById('i').getContext('2d');g.beginPath();g.roundRect(100,100,824,824,185);g.clip();
+let s=g.createLinearGradient(0,100,0,924);s.addColorStop(0,'#0b1a4a');s.addColorStop(1,'#1f6fd6');g.fillStyle=s;g.fillRect(0,0,1024,1024);
+g.fillStyle='#46a040';g.beginPath();g.ellipse(512,1010,700,250,0,0,7);g.fill();
+g.save();g.translate(500,560);g.rotate(3.86);g.scale(.95,.95);g.fillStyle='#e2b977';g.beginPath();g.roundRect(-78,-120,156,420,[24,24,60,60]);g.fill();g.fillStyle='#c99a55';g.fillRect(-8,-120,16,400);g.fillStyle='#ff9a2e';g.fillRect(-78,-40,156,60);g.fillStyle='#23262f';g.beginPath();g.roundRect(-27,-350,54,240,24);g.fill();g.restore();
+g.strokeStyle='rgba(255,201,60,.85)';g.lineCap='round';
+g.fillStyle='#d8332b';g.beginPath();g.arc(695,335,118,0,7);g.fill();g.fillStyle='rgba(255,255,255,.2)';g.beginPath();g.arc(655,295,42,0,7);g.fill();g.strokeStyle='#fff3dc';g.lineWidth=9;g.setLineDash([16,13]);for(const r of [150,176]){g.beginPath();g.arc(815,455,r,Math.PI*1.02,Math.PI*1.48);g.stroke()}
+</script>

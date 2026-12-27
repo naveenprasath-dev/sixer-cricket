@@ -1,0 +1,42 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<script>localStorage.clear(); window.requestAnimationFrame=()=>0; onerror=(m,s,l)=>console.log('ERR '+m+' '+s+':'+l)</script>
+<script src="../game/teams.js"></script><script src="../game/sim.js"></script><script src="../game/audio.js"></script><script src="../game/art.js"></script><script src="../game/game.js"></script>
+<script>
+// Sets up one moment of the game, named in the address after #, for a screenshot.
+const s=location.hash.slice(1), D=1/60, G=Game, step=n=>{for(let i=0;i<n;i++)G.update(D)}, until=(f,max=60000)=>{let i=0;while(!f()&&i++<max){const m=G.m;if(m&&(m.phase==='over'||m.phase==='innings')&&!f())m.proceed();G.update(D)}};
+const key=(c,up=true)=>{dispatchEvent(new KeyboardEvent('keydown',{code:c}));if(up)dispatchEvent(new KeyboardEvent('keyup',{code:c}))}, ok=(n,c)=>console.log((c?'PASS ':'FAIL ')+n);
+const begin=(bat,o={})=>{G.toss={teams:[0,1],overs:2,level:0,...o};G.startMatch(bat)};
+const bat=(kind,ax,ay,err=0)=>{const m=G.m;m.plan={x:.2,z:kind==='pull'?9:4,type:0,acc:0,noBall:false};until(()=>m.phase==='flight'&&m.t>=m.del.timeAt(1)/m.level.pace-.13+err);m.swing('loft'===kind?'loft':'ground',ax,ay)};
+if(s==='title')step(100);
+if(s==='help'){for(let i=0;i<8;i++)key('ArrowDown');key('Enter');}
+if(s==='toss'){G.openToss(false);step(90);}
+if(s==='bat-ready'){begin(0);G.keys.ArrowUp=G.keys.ArrowRight=true;step(40);}
+if(s==='bat-flight'){begin(0);until(()=>G.m.phase==='flight'&&G.m.t>.3);}
+if(s==='bat-contact'){begin(0);bat('ground',1,1);until(()=>G.m.phase==='play');}
+if(s==='bat-field'){G.save.sky=0;begin(0);bat('ground',1,1,.03);until(()=>G.m.phase==='play'&&G.m.t>1.4||G.m.phase==='dead');}
+if(s==='six'){G.save.sky=1;begin(0);for(let i=0;i<60;i++){bat('loft',0,1);until(()=>G.m.phase==='dead');if(G.m.result.runs===6)break;until(()=>G.m.phase==='ready');}step(25);}
+if(s==='bowl-aim'){begin(1);step(30);}
+if(s==='bowl-run'){G.save.sky=0;begin(1);step(10);key('Space');step(88);}
+if(s==='bowl-flight'){begin(1);step(10);key('Space');until(()=>G.m.meter>.91);key('Space');until(()=>G.m.phase==='flight'&&G.m.t>.35);}
+if(s==='bowled'){begin(0);const m=G.m;m.plan={x:.12,z:4,type:0,acc:0,noBall:false};until(()=>m.phase==='flight');m.del=new Sim.Delivery({...m.del,px:.09,pz:4,swing:0,turn:-.25,kmh:138});until(()=>m.phase==='dead');step(18);}
+if(s==='over'){begin(1);const m=G.m;until(()=>{if(m.phase==='ready')m.start();return m.phase==='over'});}
+if(s==='result'){begin(0);const m=G.m;m.user=-1;until(()=>m.phase==='result');}
+if(s==='champion'){G.toss={teams:[0,1]};G.go('champion');}
+if(s==='flow'){
+ step(5);key('ArrowRight');ok('change team',G.save.team===2||G.save.team===1);ok('teams differ',G.save.team!==G.save.opp);
+ for(let i=0;i<6;i++)key('ArrowDown');key('Enter');ok('match goes to toss',G.mode==='toss');key('Enter');ok('toss starts match',G.mode==='match');
+ key('KeyP');ok('pause',G.mode==='paused');key('KeyP');ok('resume',G.mode==='match');
+ let guard=0;const seen=new Set;while(G.mode==='match'&&guard++<400000){const m=G.m;seen.add(m.phase);if(m.phase==='result')break;
+  if(['over','innings'].includes(m.phase)&&m.t>.6||m.phase==='innings')key('Enter');
+  else if(m.userBowls&&m.phase==='ready'&&m.t>.2)key('Space');else if(m.userBowls&&m.phase==='runup'&&m.press===null&&m.meter>.91)key('Space');
+  else if(m.userBats&&m.phase==='flight'&&!m.shot&&m.t>m.del.timeAt(1)/m.level.pace-.14)key(Math.random()<.4?'KeyD':'Space');G.update(D);}
+ ok('whole match by keyboard '+[...seen].join(' '),G.m.phase==='result');ok('record saved',JSON.parse(localStorage.sixer).rec.played===1);
+ G.m.winner=0;key('Enter');ok('back to title',G.mode==='title');
+ G.startCup();for(let r=0;r<3;r++){G.startMatch(0);G.m.phase='result';G.m.winner=0;G.m.margin='';G.m.star={team:0,i:0,o:{b:1,r:1},w:{b:0}};G.draw();key('Enter');if(r<2)G.startCup();}ok('winning three rounds lifts the cup',G.mode==='champion'&&G.save.rec.cups===1);
+ G.toss={teams:[0,1],overs:2,level:0};G.startMatch(0);G.m.phase='result';G.m.winner=-1;key('Enter');ok('tie leads to a super over',G.m.superOver&&G.m.overs===1);
+}
+if(s==='sound')(async()=>{const t=performance.now();await Sound.build();for(const k in Sound.buf){const b=Sound.buf[k];let pk=0,e=0,bad=0;const d=b.getChannelData(0);for(const v of d){pk=Math.max(pk,Math.abs(v));e+=v*v;if(!Number.isFinite(v))bad++}console.log('sound',k,b.duration.toFixed(1)+'s peak',pk.toFixed(2),'rms',Math.sqrt(e/d.length).toFixed(3),'bad',bad)}console.log('built in',Math.round(performance.now()-t),'ms')
+ await Sound.init();const types=['click','move','runup','release','bounce','swing','miss','gloves','field','thud','throw','pad','stumps','appeal','drop','call','noball','wide','runs','four','six','catch','milestone','over','innings','toss'];for(const x of types)Sound.play({type:x},{line:'x'});for(const how of['middle','hit','weak','edge','block','mishit'])Sound.play({type:'bat',power:.9,how});for(const how of['bowled','lbw','caught','run out'])Sound.play({type:'wicket',how});Sound.play({type:'result',won:true},{line:'x'});Sound.menuMusic(true);Sound.tick(true,.5);console.log('PASS every sound event plays')})();
+G.draw(); addEventListener('resize',()=>G.draw()); for(const t of [100,500,1000]) setTimeout(()=>G.draw(),t);
+console.log(s,G.mode,G.m?.phase);
+</script>
